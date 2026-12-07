@@ -16,7 +16,7 @@ private const val EXTENSION_CLASS = "Lapp/revanced/extension/tiktok/spoof/sim/Sp
 
 @Suppress("unused")
 val sIMSpoofPatch = bytecodePatch(
-    name = "SIM spoof",
+    name = "SIM spoof (48.1.3)",
     description = "Spoofs the information which is retrieved from the SIM card.",
     use = false,
 ) {

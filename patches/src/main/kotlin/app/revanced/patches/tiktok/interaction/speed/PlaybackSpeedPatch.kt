@@ -10,7 +10,7 @@ import app.revanced.util.returnEarly
 
 @Suppress("unused")
 val playbackSpeedPatch = bytecodePatch(
-    name = "Playback speed",
+    name = "Playback speed (48.1.3)",
     description = "Enables the playback speed option for all videos and " +
         "retains the speed configurations in between videos.",
 ) {

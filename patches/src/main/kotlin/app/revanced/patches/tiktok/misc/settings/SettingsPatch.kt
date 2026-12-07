@@ -17,7 +17,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lapp/revanced/extension/tiktok/settings/TikTokActivityHook;"
 
 val settingsPatch = bytecodePatch(
-    name = "Settings",
+    name = "Settings (48.1.3)",
     description = "Adds ReVanced settings to TikTok.",
 ) {
     dependsOn(sharedExtensionPatch)

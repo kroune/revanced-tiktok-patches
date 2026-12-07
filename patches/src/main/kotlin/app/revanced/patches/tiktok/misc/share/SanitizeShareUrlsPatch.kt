@@ -18,7 +18,7 @@ private const val EXTRA_TEXT = "android.intent.extra.TEXT"
 
 @Suppress("unused")
 val sanitizeSharingLinksPatch = bytecodePatch(
-    name = "Sanitize sharing links",
+    name = "Sanitize sharing links (48.1.3)",
     description = "Removes the tracking query parameters from shared links.",
 ) {
     dependsOn(sharedExtensionPatch)

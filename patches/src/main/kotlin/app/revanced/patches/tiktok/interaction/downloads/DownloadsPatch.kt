@@ -16,7 +16,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/revanced/extension/tiktok/d
 
 @Suppress("unused")
 val downloadsPatch = bytecodePatch(
-    name = "Downloads",
+    name = "Downloads (48.1.3)",
     description = "Removes download restrictions and changes the default path to download to.",
 ) {
     dependsOn(

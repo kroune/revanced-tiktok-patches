@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val fixGoogleLoginPatch = bytecodePatch(
-    name = "Fix Google login",
+    name = "Fix Google login (48.1.3)",
     description = "Allows logging in with a Google account.",
 ) {
     dependsOn(sharedExtensionPatch, fixGoogleLoginResourcePatch)

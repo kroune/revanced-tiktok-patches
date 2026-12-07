@@ -13,7 +13,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/revanced/extension/tiktok/f
 
 @Suppress("unused")
 val feedFilterPatch = bytecodePatch(
-    name = "Feed filter",
+    name = "Feed filter (48.1.3)",
     description = "Removes ads, livestreams, stories, image videos " +
         "and videos with a specific amount of views or likes from the feed.",
 ) {
