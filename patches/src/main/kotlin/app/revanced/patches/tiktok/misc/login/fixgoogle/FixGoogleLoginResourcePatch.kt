@@ -6,7 +6,6 @@ import app.revanced.patcher.patch.rawResourcePatch
 import app.revanced.patches.tiktok.misc.asRawResource
 import java.io.File
 import java.util.zip.CRC32
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -15,21 +14,6 @@ internal const val MICROG_PACKAGE = "app.revanced.android.gms"
 internal const val MICROG_SPOOF_NAME_KEY = "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME"
 internal const val MICROG_SPOOF_SIGNATURE_KEY = "$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE"
 internal const val TIKTOK_SIGNATURE_SHA1 = "d79f7cb8509a5e7e71c4f2afcfb75ea8c87177ca"
-
-private fun deflatedSize(data: ByteArray, method: Int): Int {
-    if (method == ZipEntry.STORED) return data.size
-    val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
-    return try {
-        deflater.setInput(data)
-        deflater.finish()
-        val buffer = ByteArray(8192)
-        var size = 0
-        while (!deflater.finished()) size += deflater.deflate(buffer)
-        size
-    } finally {
-        deflater.end()
-    }
-}
 
 private fun ResourcePatchContext.patchApkManifest() {
     val apkFileField = this::class.java.getDeclaredField("apkFile")
@@ -53,9 +37,9 @@ private fun ResourcePatchContext.patchApkManifest() {
                         time = entry.time
                         comment = entry.comment
                         extra = entry.extra
-                        method = entry.method
+                        method = ZipEntry.STORED
                         size = data.size.toLong()
-                        compressedSize = deflatedSize(data, entry.method).toLong()
+                        compressedSize = size
                         crc = CRC32().apply { update(data) }.value
                     }
                     output.putNextEntry(outputEntry)
