@@ -20,6 +20,7 @@ val feedFilterPatch = bytecodePatch(
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,
+        app.revanced.patches.tiktok4813.misc.managerDexRestorePatch,
     )
 
     // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.

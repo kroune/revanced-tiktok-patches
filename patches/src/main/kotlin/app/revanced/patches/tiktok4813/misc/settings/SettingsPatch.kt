@@ -20,7 +20,7 @@ val settingsPatch = bytecodePatch(
     name = "Settings (48.1.3)",
     description = "Adds ReVanced settings to TikTok.",
 ) {
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
 
     // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.
     compatibleWith("com.zhiliaoapp.musically")

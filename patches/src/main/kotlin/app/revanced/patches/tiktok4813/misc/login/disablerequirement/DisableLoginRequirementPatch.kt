@@ -10,6 +10,8 @@ val disableLoginRequirementPatch = bytecodePatch("Disable login requirement (48.
         "com.zhiliaoapp.musically",
     )
 
+    dependsOn(app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
+
     apply {
         listOf(
             mandatoryLoginServiceMethod,

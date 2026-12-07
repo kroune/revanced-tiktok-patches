@@ -17,6 +17,11 @@ val playbackSpeedPatch = bytecodePatch(
     // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.
     compatibleWith("com.zhiliaoapp.musically")
 
+    dependsOn(
+        app.revanced.patches.tiktok4813.misc.extension.sharedExtensionPatch,
+        app.revanced.patches.tiktok4813.misc.managerDexRestorePatch,
+    )
+
     apply {
         getSpeedMethod.addInstructions(
             0,

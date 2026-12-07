@@ -14,6 +14,8 @@ val showSeekbarPatch = bytecodePatch(
         "com.zhiliaoapp.musically",
     )
 
+    dependsOn(app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
+
     apply {
         shouldShowSeekBarMethod.returnEarly(true)
         setSeekBarShowTypeMethod.apply {

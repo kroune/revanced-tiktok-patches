@@ -20,6 +20,8 @@ val rememberClearDisplayPatch = bytecodePatch(
         "com.zhiliaoapp.musically"("36.5.4"),
     )
 
+    dependsOn(app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
+
     apply {
         onClearDisplayEventMethod.apply {
             // region Hook the "Clear display" configuration save event to remember the state of clear display.

@@ -21,13 +21,12 @@ val sanitizeSharingLinksPatch = bytecodePatch(
     name = "Sanitize sharing links (48.1.3)",
     description = "Removes the tracking query parameters from shared links.",
 ) {
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
 
     // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        println("RVStage: Sanitize sharing links scanning Intent calls")
         var patchedCalls = 0
         forEachInstructionAsSequence({ _, method, instruction, index ->
             if (instruction.opcode != Opcode.CONST_STRING || instruction.string != EXTRA_TEXT) {
@@ -59,6 +58,5 @@ val sanitizeSharingLinksPatch = bytecodePatch(
         }
 
         check(patchedCalls > 0) { "No share text Intent calls were found" }
-        println("RVStage: Sanitize sharing links patched $patchedCalls calls")
     }
 }

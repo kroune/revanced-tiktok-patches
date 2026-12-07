@@ -16,7 +16,11 @@ val fixGoogleLoginPatch = bytecodePatch(
     name = "Fix Google login (48.1.3)",
     description = "Allows logging in with a Google account.",
 ) {
-    dependsOn(sharedExtensionPatch, fixGoogleLoginResourcePatch)
+    dependsOn(
+        sharedExtensionPatch,
+        fixGoogleLoginResourcePatch,
+        app.revanced.patches.tiktok4813.misc.managerDexRestorePatch,
+    )
 
     compatibleWith(
         "com.ss.android.ugc.trill",

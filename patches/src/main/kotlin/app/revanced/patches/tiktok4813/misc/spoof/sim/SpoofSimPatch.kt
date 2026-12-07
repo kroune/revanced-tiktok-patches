@@ -44,7 +44,7 @@ val sIMSpoofPatch = bytecodePatch(
         required = true,
     ) { it!!.matches(Regex("[A-Za-z0-9 ._-]{1,32}")) }
 
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
 
     compatibleWith(
         "com.ss.android.ugc.trill",
@@ -52,7 +52,6 @@ val sIMSpoofPatch = bytecodePatch(
     )
 
     apply {
-        println("RVStage: SIM spoof scanning TelephonyManager calls")
         // Selecting this patch is the opt-in. Replace only our own extension
         // constants; no runtime Settings fingerprint or persisted toggle is needed.
         val optionByMethod = mapOf(
@@ -144,6 +143,5 @@ val sIMSpoofPatch = bytecodePatch(
         check("getOperator" in matchedReplacements) {
             "No TelephonyManager MCC-MNC calls were patched"
         }
-        println("RVStage: SIM spoof finished")
     }
 }
