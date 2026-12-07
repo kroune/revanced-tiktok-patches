@@ -1,8 +1,11 @@
 package app.revanced.patches.tiktok4813.misc
 
 import app.revanced.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.DexFile
+import com.android.tools.smali.dexlib2.writer.pool.DexPool
 import java.io.File
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
@@ -10,6 +13,8 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 private const val HIDDEN_DEX_PREFIX = "assets/revanced/dex/"
+
+private fun File.dexIndex() = name.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 1
 
 private fun removeHiddenDexAssets(apk: File) {
     val temporary = File(apk.parentFile, "${apk.name}.restore.tmp")
@@ -43,9 +48,9 @@ private fun removeHiddenDexAssets(apk: File) {
 }
 
 /**
- * Allows ReVanced Manager to patch a reduced-DEX TikTok input without warming
- * its global string cache for all 47 DEX files. Normal standalone APKs do not
- * contain hidden DEX assets, so this finalizer is a no-op for them.
+ * Rebuilds a reduced-DEX Manager input one original DEX at a time. The full
+ * DEX set is added as raw resources, which the APK writer applies after the
+ * small DEX set produced by Patcher. Normal standalone APKs are unaffected.
  */
 val managerDexRestorePatch = bytecodePatch(
     name = "Manager reduced-DEX support",
@@ -59,44 +64,68 @@ val managerDexRestorePatch = bytecodePatch(
         apkField.isAccessible = true
         val apk = apkField.get(this) as File
 
-        val hasHiddenDex = ZipFile(apk).use { zip ->
-            zip.entries().asSequence().any {
-                it.name.startsWith(HIDDEN_DEX_PREFIX) && it.name.endsWith(".dex")
-            }
+        val hiddenEntries = ZipFile(apk).use { zip ->
+            zip.entries().asSequence()
+                .filter { it.name.startsWith(HIDDEN_DEX_PREFIX) && it.name.endsWith(".dex") }
+                .sortedBy { File(it.name).dexIndex() }
+                .map { it.name }
+                .toList()
         }
-        if (!hasHiddenDex) return@afterDependents
+        if (hiddenEntries.isEmpty()) return@afterDependents
 
         val clearCache = classDefs.javaClass.getDeclaredMethod("clearCache\$patcher")
         clearCache.isAccessible = true
         clearCache.invoke(classDefs)
         System.gc()
 
-        val backingSetField = classDefs.javaClass.getDeclaredField("classDefs")
-        backingSetField.isAccessible = true
-        @Suppress("UNCHECKED_CAST")
-        val backingSet = backingSetField.get(classDefs) as MutableSet<ClassDef>
-        val knownTypes = backingSet.mapTo(hashSetOf()) { it.type }
+        val patchedPathField = this::class.java.getDeclaredField("patchedFilesPath")
+        patchedPathField.isAccessible = true
+        val patchedPath = patchedPathField.get(this) as File
+        val decodedApkPath = File(patchedPath.parentFile, "apk")
+        check(decodedApkPath.isDirectory) { "Decoded APK directory not found" }
+        decodedApkPath.listFiles { file -> file.name.startsWith("classes") && file.name.endsWith(".dex") }
+            ?.forEach { it.delete() }
 
-        var restored = 0
-        ZipFile(apk).use { zip ->
-            zip.entries().asSequence()
-                .filter { it.name.startsWith(HIDDEN_DEX_PREFIX) && it.name.endsWith(".dex") }
-                .sortedBy { it.name }
-                .forEach { entry ->
-                    zip.getInputStream(entry).use { stream ->
-                        val dex = DexBackedDexFile(null, stream.readBytes())
-                        dex.classes.forEach { classDef ->
-                            if (knownTypes.add(classDef.type)) {
-                                backingSet += classDef
-                                restored++
-                            }
-                        }
-                    }
-                }
+        val visibleByType = classDefs.associateByTo(linkedMapOf()) { it.type }
+        val replacedTypes = hashSetOf<String>()
+        var outputDexCount = 0
+        var opcodes: Opcodes? = null
+
+        fun writeBatch(classes: Set<ClassDef>, batchOpcodes: Opcodes) {
+            if (classes.isEmpty()) return
+            val dex = object : DexFile {
+                override fun getClasses() = classes
+                override fun getOpcodes() = batchOpcodes
+            }
+            outputDexCount++
+            val targetName = if (outputDexCount == 1) "classes.dex" else "classes$outputDexCount.dex"
+            DexPool.writeTo(File(decodedApkPath, targetName).absolutePath, dex)
         }
 
-        check(restored > 0) { "No hidden TikTok classes were restored" }
+        ZipFile(apk).use { zip ->
+            hiddenEntries.forEach { entryName ->
+                val originalDex = zip.getInputStream(zip.getEntry(entryName)).use { stream ->
+                    DexBackedDexFile(null, stream.readBytes())
+                }
+                val currentOpcodes = originalDex.opcodes
+                if (opcodes == null) opcodes = currentOpcodes
+                val classes = originalDex.classes.mapTo(linkedSetOf()) { original ->
+                    val replacement = visibleByType[original.type]
+                    if (replacement != null) replacedTypes += original.type
+                    replacement ?: original
+                }
+                writeBatch(classes, currentOpcodes)
+            }
+        }
+
+        val newClasses = visibleByType.entries
+            .filterNot { it.key in replacedTypes }
+            .mapTo(linkedSetOf()) { it.value }
+        writeBatch(newClasses, checkNotNull(opcodes))
+
+        File(decodedApkPath, HIDDEN_DEX_PREFIX).deleteRecursively()
         removeHiddenDexAssets(apk)
-        println("RVManager: restored $restored hidden classes")
+        check(outputDexCount > 1) { "Full TikTok DEX output was not generated" }
+        println("RVManager: rebuilt $outputDexCount full DEX files; added ${newClasses.size} extension classes")
     }
 }
