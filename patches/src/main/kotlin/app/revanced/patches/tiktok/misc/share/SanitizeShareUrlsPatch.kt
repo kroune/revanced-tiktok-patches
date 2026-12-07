@@ -26,6 +26,7 @@ val sanitizeSharingLinksPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
+        println("RVStage: Sanitize sharing links scanning Intent calls")
         var patchedCalls = 0
         forEachInstructionAsSequence({ _, method, instruction, index ->
             if (instruction.opcode != Opcode.CONST_STRING || instruction.string != EXTRA_TEXT) {
@@ -57,5 +58,6 @@ val sanitizeSharingLinksPatch = bytecodePatch(
         }
 
         check(patchedCalls > 0) { "No share text Intent calls were found" }
+        println("RVStage: Sanitize sharing links patched $patchedCalls calls")
     }
 }
