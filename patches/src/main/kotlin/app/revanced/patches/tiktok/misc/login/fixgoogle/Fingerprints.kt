@@ -17,3 +17,9 @@ internal val BytecodePatchContext.googleOneTapAuthAvailableMethod by gettingFirs
     returnType("Z")
     parameterTypes()
 }
+
+internal val BytecodePatchContext.googleAuthSignInMethod by gettingFirstMethodDeclaratively("getSignInIntent") {
+    definingClass("Lcom/bytedance/lobby/google/GoogleAuth;")
+    accessFlags(AccessFlags.PUBLIC, AccessFlags.STATIC)
+    returnType("V")
+}

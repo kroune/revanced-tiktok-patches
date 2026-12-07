@@ -4,9 +4,9 @@ patches {
     about {
         name = "ReVanced Patches"
         description = "Patches for ReVanced"
-        source = "git@github.com:revanced/revanced-patches.git"
+        source = "https://github.com/kroune/revanced-tiktok-patches"
         author = "ReVanced"
-        contact = "patches@revanced.app"
+        contact = "https://github.com/kroune/revanced-tiktok-patches/issues"
         website = "https://revanced.app"
         license = "GNU General Public License v3.0"
     }

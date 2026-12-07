@@ -22,22 +22,24 @@ val feedFilterPatch = bytecodePatch(
         settingsPatch,
     )
 
-    compatibleWith(
-        "com.ss.android.ugc.trill"("36.5.4"),
-        "com.zhiliaoapp.musically"("36.5.4"),
-    )
+    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
         arrayOf(
             feedApiServiceLIZMethod to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
+            feedApiMethod to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
+            feedApi2Method to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
             followFeedMethod to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
         ).forEach { (method, filterSignature) ->
-            val returnInstruction = method.instructions.first { it.opcode == Opcode.RETURN_OBJECT }
-            val register = (returnInstruction as OneRegisterInstruction).registerA
-            method.addInstruction(
-                returnInstruction.location.index,
-                "invoke-static { v$register }, $filterSignature",
-            )
+            method.instructions.filter { it.opcode == Opcode.RETURN_OBJECT }
+                .sortedByDescending { it.location.index }
+                .forEach { returnInstruction ->
+                    val register = (returnInstruction as OneRegisterInstruction).registerA
+                    method.addInstruction(
+                        returnInstruction.location.index,
+                        "invoke-static { v$register }, $filterSignature",
+                    )
+                }
         }
 
         settingsStatusLoadMethod.addInstruction(

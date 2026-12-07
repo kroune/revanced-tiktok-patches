@@ -13,6 +13,11 @@ internal val BytecodePatchContext.adPersonalizationActivityOnCreateMethod by get
     definingClass("/AdPersonalizationActivity;")
 }
 
+internal val BytecodePatchContext.settingsComposeOnCreateViewMethod by gettingFirstMethodDeclaratively {
+    name("onCreateView")
+    definingClass("Lcom/ss/android/ugc/aweme/setting/ui/rvmpcompose/SettingsComposeRvmpFragment;")
+}
+
 internal val BytecodePatchContext.settingsEntryMethod by gettingFirstImmutableMethodDeclaratively(
     "pls pass item or extends the EventUnit",
 )

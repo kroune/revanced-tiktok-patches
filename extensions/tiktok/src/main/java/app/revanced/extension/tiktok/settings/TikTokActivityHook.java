@@ -4,9 +4,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.preference.PreferenceFragment;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
@@ -37,6 +39,46 @@ public class TikTokActivityHook {
         }
     }
 
+    public static View wrapSettingsView(Object fragment, View content) {
+        try {
+            String tag = (String) fragment.getClass().getMethod("getTag").invoke(fragment);
+            if (tag == null || !tag.endsWith("-ROOT")) return content;
+
+            Context context = (Context) fragment.getClass().getMethod("getContext").invoke(fragment);
+            if (context == null) return content;
+
+            LinearLayout layout = new LinearLayout(context);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            layout.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
+            layout.setFitsSystemWindows(true);
+            content.setFitsSystemWindows(false);
+
+            TextView entry = new TextView(context);
+            entry.setText("ReVanced settings");
+            entry.setTextSize(16);
+            int horizontal = dp(context, 20);
+            entry.setPadding(horizontal, dp(context, 18), horizontal, dp(context, 18));
+            TypedValue background = new TypedValue();
+            context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true);
+            entry.setBackgroundResource(background.resourceId);
+            entry.setOnClickListener(view -> {
+                Intent intent = new Intent(context, AdPersonalizationActivity.class);
+                intent.putExtra("revanced", true);
+                context.startActivity(intent);
+            });
+
+            layout.addView(entry, new LinearLayout.LayoutParams(-1, -2));
+            layout.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+            return layout;
+        } catch (ReflectiveOperationException ignored) {
+            return content;
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
     /***
      * Initialize the settings menu.
      * @param base The activity to initialize the settings menu on.
@@ -44,7 +86,7 @@ public class TikTokActivityHook {
      */
     public static boolean initialize(AdPersonalizationActivity base) {
         Bundle extras = base.getIntent().getExtras();
-        if (extras != null && !extras.getBoolean("revanced", false)) return false;
+        if (extras == null || !extras.getBoolean("revanced", false)) return false;
 
         SettingsStatus.load();
 

@@ -9,8 +9,10 @@ internal val BytecodePatchContext.getSpeedMethod by gettingFirstMethodDeclarativ
     definingClass("/BaseListFragmentPanel;")
 }
 
-internal val BytecodePatchContext.setSpeedMethod by gettingFirstMethodDeclaratively("enterFrom") {
+internal val BytecodePatchContext.playbackSpeedAvailabilityMethod by gettingFirstMethodDeclaratively {
+    definingClass("LX/05zU;")
+    name("LIZ")
     accessFlags(AccessFlags.PUBLIC, AccessFlags.STATIC)
-    returnType("V")
-    parameterTypes("Ljava/lang/String;", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "F")
+    returnType("Z")
+    parameterTypes("Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
 }

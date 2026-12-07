@@ -1,19 +1,20 @@
 package app.revanced.patches.tiktok.misc.share
 
-import app.revanced.patcher.extensions.addInstructionsWithLabels
+import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.extensions.instructions
+import app.revanced.patcher.extensions.string
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
-import app.revanced.util.findFreeRegister
-import app.revanced.util.getReference
-import app.revanced.util.indexOfFirstInstructionOrThrow
+import app.revanced.util.forEachInstructionAsSequence
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lapp/revanced/extension/tiktok/share/ShareUrlSanitizer;"
+private const val EXTRA_TEXT = "android.intent.extra.TEXT"
 
 @Suppress("unused")
 val sanitizeSharingLinksPatch = bytecodePatch(
@@ -22,61 +23,39 @@ val sanitizeSharingLinksPatch = bytecodePatch(
 ) {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith(
-        "com.ss.android.ugc.trill"("36.5.4"),
-        "com.zhiliaoapp.musically"("36.5.4"),
-    )
+    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
-        urlShorteningMethod.apply {
-            val invokeIndex = indexOfFirstInstructionOrThrow {
-                val reference = getReference<MethodReference>()
-                reference?.name == "LIZ" && reference.definingClass.startsWith("LX/")
+        var patchedCalls = 0
+        forEachInstructionAsSequence({ _, method, instruction, index ->
+            if (instruction.opcode != Opcode.CONST_STRING || instruction.string != EXTRA_TEXT) {
+                return@forEachInstructionAsSequence null
             }
 
-            val moveResultIndex = indexOfFirstInstructionOrThrow(invokeIndex, Opcode.MOVE_RESULT_OBJECT)
-            val urlRegister = getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
+            val keyRegister = (instruction as OneRegisterInstruction).registerA
+            val instructions = method.instructions.toList()
+            val putExtraIndex = (index + 1 until minOf(index + 12, instructions.size)).firstOrNull { candidate ->
+                val call = instructions[candidate] as? Instruction35c ?: return@firstOrNull false
+                val reference = call.reference as? MethodReference ?: return@firstOrNull false
+                call.registerD == keyRegister &&
+                    reference.definingClass == "Landroid/content/Intent;" &&
+                    reference.name == "putExtra" &&
+                    reference.parameterTypes == listOf("Ljava/lang/String;", "Ljava/lang/String;")
+            } ?: return@forEachInstructionAsSequence null
 
-            // Resolve Observable wrapper classes at runtime
-            val observableWrapperIndex = indexOfFirstInstructionOrThrow(Opcode.NEW_INSTANCE)
-            val observableWrapperClass = getInstruction<ReferenceInstruction>(observableWrapperIndex)
-                .reference.toString()
-
-            val observableFactoryIndex = indexOfFirstInstructionOrThrow {
-                val ref = getReference<MethodReference>()
-                ref?.name == "LJ" && ref.definingClass.startsWith("LX/")
-            }
-            val observableFactoryRef = getInstruction<ReferenceInstruction>(observableFactoryIndex)
-                .reference as MethodReference
-
-            val observableFactoryClass = observableFactoryRef.definingClass
-            val observableInterfaceType = observableFactoryRef.parameterTypes.first()
-            val observableReturnType = observableFactoryRef.returnType
-
-            val wrapperRegister = findFreeRegister(moveResultIndex + 1, urlRegister)
-
-            // Check setting and conditionally sanitize share URL.
-            addInstructionsWithLabels(
-                moveResultIndex + 1,
+            putExtraIndex
+        }) { method, putExtraIndex ->
+            val valueRegister = method.getInstruction<Instruction35c>(putExtraIndex).registerE
+            method.addInstructions(
+                putExtraIndex,
                 """
-                    invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->shouldSanitize()Z
-                    move-result v$wrapperRegister
-                    if-eqz v$wrapperRegister, :skip_sanitization
-
-                    invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->sanitizeShareUrl(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v$urlRegister
-
-                    # Wrap sanitized URL and return early to bypass ShareExtService
-                    new-instance v$wrapperRegister, $observableWrapperClass
-                    invoke-direct { v$wrapperRegister, v$urlRegister }, $observableWrapperClass-><init>(Ljava/lang/String;)V
-                    invoke-static { v$wrapperRegister }, $observableFactoryClass->LJ($observableInterfaceType)$observableReturnType
-                    move-result-object v$urlRegister
-                    return-object v$urlRegister
-
-                    :skip_sanitization
-                    nop
+                    invoke-static { v$valueRegister }, $EXTENSION_CLASS_DESCRIPTOR->sanitizeShareText(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$valueRegister
                 """,
             )
+            patchedCalls++
         }
+
+        check(patchedCalls > 0) { "No share text Intent calls were found" }
     }
 }

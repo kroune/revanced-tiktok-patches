@@ -2,67 +2,77 @@ name: Release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - dev
+    inputs:
+      version:
+        description: Bundle version without the leading v (for example 6.1.1)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: read
 
 jobs:
   release:
-    name: Release
-    permissions:
-      contents: write
-      packages: write
-      id-token: write
-      attestations: write
-      artifact-metadata: write
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v6
         with:
-          distribution: 'temurin'
+          ref: main
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
           java-version: '17'
 
-      - name: Cache Gradle
-        uses: burrunan/gradle-cache-action@v3
+      - uses: burrunan/gradle-cache-action@v3
 
-      - name: Build
+      - name: Set bundle version
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path('gradle.properties')
+          text = path.read_text()
+          path.write_text(re.sub(r'^version = .*$', f"version = {os.environ['VERSION']}", text, flags=re.M))
+          PY
+
+      - name: Build patches
         env:
           ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean
+        run: ./gradlew :patches:buildAndroid --no-daemon
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 'lts/*'
-          cache: 'npm'
+      - name: Publish RVP
+        run: gh release create "v$VERSION" "patches/build/libs/patches-$VERSION.rvp" --title "v$VERSION" --generate-notes
 
-      - name: Install dependencies
-        run: npm install
+      - name: Update Manager source
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
 
-      - name: Import GPG key
-        uses: crazy-max/ghaction-import-gpg@v6
-        with:
-          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
-          passphrase: ${{ secrets.GPG_PASSPHRASE }}
-          fingerprint: ${{ vars.GPG_FINGERPRINT }}
-
-      - name: Release
-        uses: cycjimmy/semantic-release-action@v5
-        id: release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
-        uses: actions/attest@v4
-        with:
-          subject-name: 'ReVanced Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.rvp
+          version = os.environ['VERSION']
+          repository = os.environ['GITHUB_REPOSITORY']
+          data = {
+              'version': f'v{version}',
+              'created_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'),
+              'description': f'ReVanced TikTok patches {version}. See the GitHub release for details.',
+              'download_url': f'https://github.com/{repository}/releases/download/v{version}/patches-{version}.rvp',
+              'signature_download_url': None,
+          }
+          Path('manager-source.json').write_text(json.dumps(data, indent=2) + '\n')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add gradle.properties manager-source.json
+          git commit -m "chore: release v$VERSION [skip ci]"
+          git push origin main

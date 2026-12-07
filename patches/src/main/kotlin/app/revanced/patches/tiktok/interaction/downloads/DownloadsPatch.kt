@@ -24,10 +24,7 @@ val downloadsPatch = bytecodePatch(
         settingsPatch,
     )
 
-    compatibleWith(
-        "com.ss.android.ugc.trill"("36.5.4"),
-        "com.zhiliaoapp.musically"("36.5.4"),
-    )
+    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
         aclCommonShareMethod.returnEarly(0)
