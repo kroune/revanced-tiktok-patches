@@ -23,7 +23,8 @@ val sanitizeSharingLinksPatch = bytecodePatch(
 ) {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
+    // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.
+    compatibleWith("com.zhiliaoapp.musically")
 
     apply {
         println("RVStage: Sanitize sharing links scanning Intent calls")

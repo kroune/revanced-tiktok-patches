@@ -14,7 +14,8 @@ val playbackSpeedPatch = bytecodePatch(
     description = "Enables the playback speed option for all videos and " +
         "retains the speed configurations in between videos.",
 ) {
-    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
+    // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.
+    compatibleWith("com.zhiliaoapp.musically")
 
     apply {
         getSpeedMethod.addInstructions(

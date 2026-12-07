@@ -22,7 +22,8 @@ val settingsPatch = bytecodePatch(
 ) {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
+    // Keep the patch visible in Manager's patch picker; it is tested on 48.1.3.
+    compatibleWith("com.zhiliaoapp.musically")
 
     apply {
         // Recent TikTok versions use Compose for the root settings screen.
