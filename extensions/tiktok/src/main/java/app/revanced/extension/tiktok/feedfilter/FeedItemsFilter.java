@@ -1,5 +1,7 @@
 package app.revanced.extension.tiktok.feedfilter;
 
+import android.util.Log;
+
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.FeedItemList;
 import com.ss.android.ugc.aweme.follow.presenter.FollowFeedList;
@@ -8,6 +10,12 @@ import java.util.Iterator;
 import java.util.List;
 
 public final class FeedItemsFilter {
+    private static final String TAG = "RVFeedFilter";
+
+    private static void trace(String message) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, message);
+    }
+
     private static final List<IFilter> FILTERS = List.of(
             new AdsFilter(),
             new LiveFilter(),
@@ -27,6 +35,7 @@ public final class FeedItemsFilter {
     }
 
     private static <T> void filterFeedList(List<T> list, AwemeExtractor<T> extractor) {
+        int originalSize = list.size();
         // Could be simplified with removeIf() but requires Android 7.0+ while TikTok supports 4.0+.
         Iterator<T> iterator = list.iterator();
         while (iterator.hasNext()) {
@@ -36,6 +45,8 @@ public final class FeedItemsFilter {
                 iterator.remove();
             }
         }
+        int filteredSize = list.size();
+        if (filteredSize != originalSize) trace("Filtered " + originalSize + " -> " + filteredSize);
     }
 
     private static boolean shouldFilter(Aweme item) {
