@@ -26,7 +26,10 @@ val playbackSpeedPatch = bytecodePatch(
         getSpeedMethod.addInstructions(
             0,
             """
-                iget-object v0, p1, LX/05fo;->LIZ:F
+                invoke-virtual { p0 }, Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;->LIZLLL()Lcom/ss/android/ugc/aweme/feed/model/Aweme;
+                move-result-object v0
+                invoke-static { v0 }, LX/05zU;->LIZIZ(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)F
+                move-result v0
                 invoke-static { v0 }, Lapp/revanced/extension/tiktok/speed/PlaybackSpeedPatch;->rememberPlaybackSpeed(F)V
             """,
         )
