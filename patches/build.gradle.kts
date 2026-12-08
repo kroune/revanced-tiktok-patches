@@ -2,12 +2,12 @@ group = "app.revanced"
 
 patches {
     about {
-        name = "ReVanced Patches"
-        description = "Patches for ReVanced"
+        name = "Kroune TikTok Patches"
+        description = "TikTok 48.1.3 fixes and upstream ReVanced patches"
         source = "https://github.com/kroune/revanced-tiktok-patches"
-        author = "ReVanced"
+        author = "kroune and ReVanced"
         contact = "https://github.com/kroune/revanced-tiktok-patches/issues"
-        website = "https://revanced.app"
+        website = "https://github.com/kroune/revanced-tiktok-patches"
         license = "GNU General Public License v3.0"
     }
 }

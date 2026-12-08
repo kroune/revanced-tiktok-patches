@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.util.Log;
 
 import app.revanced.extension.shared.Utils;
 
@@ -27,11 +26,8 @@ public class GoogleLoginPatch {
             while (config instanceof Bundle) {
                 Bundle nested = (Bundle) config;
                 nested.setClassLoader(GoogleLoginPatch.class.getClassLoader());
-                Log.i("RVGoogleLogin", "Nested config keys=" + nested.keySet());
                 config = nested.getParcelable("config");
             }
-            Log.i("RVGoogleLogin", "Sign-in config=" + (config == null ? "null" : config.getClass().getName())
-                    + ", extras=" + extras.keySet());
             if (config != null) microGIntent.putExtra("config", (Parcelable) config);
         }
 
