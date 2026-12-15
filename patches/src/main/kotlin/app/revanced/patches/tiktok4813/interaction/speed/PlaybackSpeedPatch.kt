@@ -4,9 +4,13 @@ import app.revanced.patcher.extensions.ExternalLabel
 import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.addInstructionsWithLabels
 import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.extensions.instructions
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.tiktok4813.shared.onRenderFirstFrameMethod
 import app.revanced.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val playbackSpeedPatch = bytecodePatch(
@@ -23,12 +27,23 @@ val playbackSpeedPatch = bytecodePatch(
     )
 
     apply {
+        val (speedValueMethod, speedMultiplierMethod) = getSpeedMethod.instructions
+            .filterIsInstance<ReferenceInstruction>()
+            .filter { it.opcode == Opcode.INVOKE_STATIC }
+            .mapNotNull { it.reference as? MethodReference }
+            .filter {
+                it.returnType == "F" &&
+                    it.parameterTypes.singleOrNull() == "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+            }
+            .distinctBy { it.toString() }
+            .also { require(it.size == 2) { "Expected speed value and multiplier methods, got $it" } }
+
         getSpeedMethod.addInstructions(
             0,
             """
                 invoke-virtual { p0 }, Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;->LIZLLL()Lcom/ss/android/ugc/aweme/feed/model/Aweme;
                 move-result-object v0
-                invoke-static { v0 }, LX/05zU;->LIZIZ(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)F
+                invoke-static { v0 }, $speedValueMethod
                 move-result v0
                 invoke-static { v0 }, Lapp/revanced/extension/tiktok/speed/PlaybackSpeedPatch;->rememberPlaybackSpeed(F)V
             """,
@@ -42,7 +57,7 @@ val playbackSpeedPatch = bytecodePatch(
                 move-result-object v0
                 invoke-static { }, Lapp/revanced/extension/tiktok/speed/PlaybackSpeedPatch;->getPlaybackSpeed()F
                 move-result v1
-                invoke-static { v0 }, LX/04OP;->LLLLLILLIL(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)F
+                invoke-static { v0 }, $speedMultiplierMethod
                 move-result v2
                 mul-float/2addr v1, v2
                 iget-object v0, p0, Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;->LLLLLLZ:Lcom/ss/android/ugc/aweme/feed/controller/I18nPlayerController;

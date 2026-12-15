@@ -22,9 +22,9 @@ internal val BytecodePatchContext.feedApi2Method by gettingFirstMethodDeclarativ
 }
 
 internal val BytecodePatchContext.followFeedMethod by gettingFirstMethodDeclaratively {
-    // TikTok 48.1.3 replaced the old getFollowFeedList call path.
-    definingClass("LX/0Cvs;")
+    // Obfuscated defining classes change between releases (0Cvs in 48.1.3, 0MKS in 48.2.3).
     name("LIZ")
     accessFlags(AccessFlags.PUBLIC)
     returnType("Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;")
+    custom { parameterTypes.size >= 20 }
 }

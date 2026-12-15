@@ -19,7 +19,7 @@ For Google login on a re-signed TikTok, install [ReVanced GmsCore](https://githu
 
 ### Prepare the TikTok input
 
-Manager needs a reduced-DEX standalone APK because its 512 MB heap cannot warm Patcher's string cache for TikTok's complete DEX set. Put all 20 original split APKs in one directory, with the base named `base.apk`. Merge the complete split set with [APKEditor](https://github.com/REAndroid/APKEditor), then reduce only the classes exposed to the initial patch scan:
+Manager's default 512 MB heap cannot warm Patcher's string cache for TikTok's complete DEX set. You can either use the built-in separate patcher process with a larger heap as described below, or prepare a reduced-DEX standalone APK. For the reduced option, put all 20 original split APKs in one directory, with the base named `base.apk`. Merge the complete split set with [APKEditor](https://github.com/REAndroid/APKEditor), then reduce only the classes exposed to the initial patch scan:
 
 ```bash
 curl -LO https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar
@@ -30,7 +30,7 @@ java -cp revanced-cli-all.jar:tools MakeManagerReadyApk \
   tiktok-standalone.apk tools/manager-visible-classes.txt tiktok-manager.apk
 ```
 
-Merging only `split_df_a_dex.apk` is not enough for Manager installation: the original base also requires its ABI and density splits. Select `tiktok-manager.apk` through Manager's **Storage** source. Do not use APKMirror's directly merged full-DEX APK for this workflow: Manager warms its class/string cache before any patch can run, so the finalizer cannot prevent that input from causing an OOM. The internal **Manager reduced-DEX support** dependency rebuilds the complete installable APK in bounded-memory batches. The CLI can also patch the normal standalone APK directly; the reduced input is only needed to stay within Manager's heap limit. No custom Manager or separate patcher process is required.
+Merging only `split_df_a_dex.apk` is not enough for Manager installation: the original base also requires its ABI and density splits. For a full-DEX standalone APK, including APKMirror's merged output, enable **Settings → Advanced → Run Patcher in another process** and set its memory limit to **1024 MiB**; this avoids the initial class/string-cache OOM without preparing a special input. Alternatively, select the reduced `tiktok-manager.apk` through Manager's **Storage** source and use the default in-process runtime. The internal **Manager reduced-DEX support** dependency rebuilds the complete installable APK in bounded-memory batches. The CLI can also patch the normal standalone APK directly; the reduced input is only needed to stay within Manager's default 512 MB heap. No custom Manager is required.
 
 ## Build and release
 

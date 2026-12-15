@@ -10,9 +10,17 @@ internal val BytecodePatchContext.getSpeedMethod by gettingFirstMethodDeclarativ
 }
 
 internal val BytecodePatchContext.playbackSpeedAvailabilityMethod by gettingFirstMethodDeclaratively {
-    definingClass("LX/05zU;")
     name("LIZ")
     accessFlags(AccessFlags.PUBLIC, AccessFlags.STATIC)
     returnType("Z")
     parameterTypes("Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
+    custom {
+        immutableClassDef.methods.any {
+            it.name == "LIZIZ" && it.returnType == "F" &&
+                it.parameterTypes.singleOrNull() == "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+        } && immutableClassDef.methods.any {
+            it.name == "LIZJ" && it.returnType == "F" &&
+                it.parameterTypes.singleOrNull() == "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+        }
+    }
 }
