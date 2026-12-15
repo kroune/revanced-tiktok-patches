@@ -30,7 +30,7 @@ java -cp revanced-cli-all.jar:tools MakeManagerReadyApk \
   tiktok-standalone.apk tools/manager-visible-classes.txt tiktok-manager.apk
 ```
 
-Merging only `split_df_a_dex.apk` is not enough for Manager installation: the original base also requires its ABI and density splits. Select `tiktok-manager.apk` in Manager. The internal **Manager reduced-DEX support** dependency rebuilds the complete installable APK in bounded-memory batches. The CLI can also patch the normal standalone APK directly; the reduced input is only needed to stay within Manager's heap limit.
+Merging only `split_df_a_dex.apk` is not enough for Manager installation: the original base also requires its ABI and density splits. Select `tiktok-manager.apk` through Manager's **Storage** source. Do not use APKMirror's directly merged full-DEX APK for this workflow: Manager warms its class/string cache before any patch can run, so the finalizer cannot prevent that input from causing an OOM. The internal **Manager reduced-DEX support** dependency rebuilds the complete installable APK in bounded-memory batches. The CLI can also patch the normal standalone APK directly; the reduced input is only needed to stay within Manager's heap limit. No custom Manager or separate patcher process is required.
 
 ## Build and release
 
