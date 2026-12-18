@@ -13,7 +13,7 @@ A public ReVanced patch bundle based on the [upstream patches](https://gitlab.co
 
 3. Select the patches ending in **(48.1.3)** from **Kroune TikTok Patches**, not the same-named built-in patches. To try versions not declared by upstream, enable **Settings → Advanced → Safeguards → Turn off version compatibility check**.
 
-Verified target: **TikTok 48.1.3**. The maintained patch set includes Fix Google login, Settings, Playback speed, Sanitize sharing links, Feed filter, Downloads, SIM spoof, and Disable login requirement. SIM spoof defaults to `us`, `310160` (T-Mobile); its patch options can be changed before patching. For guest search, enable both **SIM spoof (48.1.3)** and **Disable login requirement (48.1.3)**.
+Primary runtime-tested target: **TikTok 48.1.3**. The static patch matrix also passes on **48.0.4, 48.2.1, and 48.2.3** with all ten patches, DEX reference checks, manifest checks, and APK signature verification. The maintained patch set includes Fix Google login, Settings, Playback speed, Sanitize sharing links, Feed filter, Downloads, SIM spoof, and Disable login requirement. SIM spoof defaults to `us`, `310160` (T-Mobile); its patch options can be changed before patching. For guest search, enable both **SIM spoof (48.1.3)** and **Disable login requirement (48.1.3)**.
 
 For Google login on a re-signed TikTok, install [ReVanced GmsCore](https://github.com/ReVanced/GmsCore) (`app.revanced.android.gms`) and sign in to the same Google account there. The patch redirects only the Google sign-in flow to GmsCore when it is installed.
 
@@ -39,6 +39,19 @@ Merging only `split_df_a_dex.apk` is not enough for Manager installation: the or
 ```
 
 The bundle is written to `patches/build/libs/patches-<version>.rvp`.
+
+### Verify against APK history
+
+Run all ten TikTok patches and validate the patched APKs, including playback-speed reference resolution:
+
+```bash
+CLI_JAR=/path/to/revanced-cli-all.jar \
+  tools/verify-tiktok-matrix.sh patches/build/libs/patches-<version>.rvp \
+  /path/to/tiktok-48.0.4.apk /path/to/tiktok-48.1.3.apk \
+  /path/to/tiktok-48.2.1.apk /path/to/tiktok-48.2.3.apk
+```
+
+Logs and hashes are written to `tools/build/tiktok-matrix/`. The script patches disposable input copies and verifies that the history APKs stay unchanged. Patched APKs are deleted after verification; set `KEEP_APKS=1` to retain them. Set `KEYSTORE`, `KEYSTORE_PASS`, and `KEY_ALIAS` when a specific signing key is required.
 
 To publish a release, run the **Release** GitHub Actions workflow with a new version. It builds and uploads the RVP, creates the GitHub release, and updates `manager-source.json` for Manager.
 

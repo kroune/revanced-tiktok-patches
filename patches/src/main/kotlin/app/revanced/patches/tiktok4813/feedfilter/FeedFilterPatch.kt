@@ -6,6 +6,7 @@ import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.tiktok4813.misc.extension.sharedExtensionPatch
 import app.revanced.patches.tiktok4813.misc.settings.settingsPatch
 import app.revanced.patches.tiktok4813.misc.settings.settingsStatusLoadMethod
+import app.revanced.patches.tiktok4813.shared.mutable
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -27,12 +28,14 @@ val feedFilterPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        arrayOf(
+        val feedMethods = feedApiMethods().map { match ->
+            match.mutable() to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V"
+        } + listOf(
             feedApiServiceLIZMethod to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
-            feedApiMethod to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
-            feedApi2Method to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
-            followFeedMethod to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
-        ).forEach { (method, filterSignature) ->
+            followFeedLoaderMethod().mutable() to "$EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
+        )
+
+        feedMethods.forEach { (method, filterSignature) ->
             method.instructions.filter { it.opcode == Opcode.RETURN_OBJECT }
                 .sortedByDescending { it.location.index }
                 .forEach { returnInstruction ->

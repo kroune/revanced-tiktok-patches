@@ -5,6 +5,7 @@ import app.revanced.patcher.patch.BytecodePatchContext
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal val BytecodePatchContext.googleAuthAvailableMethod by gettingFirstMethodDeclaratively {
+    name("isAvailable")
     definingClass("Lcom/bytedance/lobby/google/GoogleAuth;")
     accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
     returnType("Z")
@@ -12,6 +13,7 @@ internal val BytecodePatchContext.googleAuthAvailableMethod by gettingFirstMetho
 }
 
 internal val BytecodePatchContext.googleOneTapAuthAvailableMethod by gettingFirstMethodDeclaratively {
+    name("isAvailable")
     definingClass("Lcom/bytedance/lobby/google/GoogleOneTapAuth;")
     accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
     returnType("Z")

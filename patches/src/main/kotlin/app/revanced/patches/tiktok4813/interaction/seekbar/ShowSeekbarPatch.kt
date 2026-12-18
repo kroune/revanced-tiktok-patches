@@ -2,6 +2,7 @@ package app.revanced.patches.tiktok4813.interaction.seekbar
 
 import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.patch.bytecodePatch
+import app.revanced.patches.tiktok4813.shared.mutable
 import app.revanced.util.returnEarly
 
 @Suppress("unused")
@@ -17,8 +18,8 @@ val showSeekbarPatch = bytecodePatch(
     dependsOn(app.revanced.patches.tiktok4813.misc.managerDexRestorePatch)
 
     apply {
-        shouldShowSeekBarMethod.returnEarly(true)
-        setSeekBarShowTypeMethod.apply {
+        shouldShowSeekBarMethod().mutable().returnEarly(true)
+        setSeekBarShowTypeMethod().mutable().apply {
             val typeRegister = implementation!!.registerCount - 1
 
             addInstructions(

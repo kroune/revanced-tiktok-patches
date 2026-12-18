@@ -117,6 +117,13 @@ fun addMicroGSpoofMetadata(manifest: ByteArray): ByteArray {
         require(manifest.chunkSize(0) == manifest.size) { "Invalid AndroidManifest.xml" }
         require(manifest.chunkType(8) == RES_STRING_POOL) { "Manifest string pool not found" }
         val pool = StringPool(manifest)
+        val patchedMarkers = listOf(
+            MICROG_SPOOF_NAME_KEY,
+            MICROG_SPOOF_SIGNATURE_KEY,
+            TIKTOK_SIGNATURE_SHA1,
+            MICROG_PACKAGE,
+        )
+        if (patchedMarkers.all(pool.strings::contains)) return manifest
 
         // Reuse existing elements, so all XML chunk sizes and offsets stay unchanged.
         ManifestElements(manifest, pool).edit(8 + pool.size)
